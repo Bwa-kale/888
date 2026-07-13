@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cash Flow · Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050505;
+    --glass: rgba(255,255,255,0.035);
+    --glass-border: rgba(255,255,255,0.09);
+    --gold:#D4AF37;
+    --violet:#9B6BFF;
+    --neon:#3CFF7A;
+    --rose:#FF6161;
+    --sky:#3FD0FF;
+    --text-dim: rgba(255,255,255,0.45);
+    --text-mid: rgba(255,255,255,0.7);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{
+    font-family:'Inter', sans-serif;
+    color:#f2f2f2;
+    min-height:100vh;
+    overflow-x:hidden;
+    padding-bottom:60px;
+  }
+
+  /* ambient background */
+  .bg-glow{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(ellipse 500px 300px at 15% 0%, rgba(155,107,255,0.10), transparent 60%),
+      radial-gradient(ellipse 500px 300px at 85% 10%, rgba(212,175,55,0.08), transparent 60%),
+      radial-gradient(ellipse 600px 400px at 50% 100%, rgba(60,255,122,0.05), transparent 65%);
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:480px;
+    margin:0 auto;
+    padding: 28px 18px 10px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:26px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.25em;
+    color:var(--text-dim);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Orbitron', sans-serif;
+    font-weight:900;
+    font-size:26px;
+    letter-spacing:0.03em;
+    margin:6px 0 4px;
+    background:linear-gradient(90deg, #fff 20%, var(--gold) 60%, var(--violet) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    font-size:13px;
+    color:var(--text-dim);
+  }
+
+  /* net summary strip */
+  .net-strip{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius:16px;
+    padding:14px 18px;
+    margin-bottom:22px;
+  }
+  .net-strip .label{
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+  }
+  .net-strip .value{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:20px;
+  }
+  .net-strip .value.pos{ color:var(--neon); }
+  .net-strip .value.neg{ color:var(--rose); }
+
+  /* cards */
+  .cards{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    margin-bottom:34px;
+  }
+  .card{
+    position:relative;
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius:20px;
+    padding:18px 20px;
+    overflow:hidden;
+    transition: transform .25s ease, border-color .25s ease;
+  }
+  .card:active{ transform: scale(0.985); }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; width:4px; height:100%;
+    background: var(--accent);
+    opacity:0.85;
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:10px;
+  }
+  .card-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-mid);
+  }
+  .card-icon{
+    width:30px; height:30px;
+    border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    font-size:15px;
+  }
+  .card-amount{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:28px;
+    color:#fff;
+    letter-spacing:-0.01em;
+  }
+  .card-amount .cents{ font-size:16px; color:var(--text-dim); }
+  .card-meta{
+    margin-top:6px;
+    font-size:11.5px;
+    color:var(--text-dim);
+  }
+
+  .card.income{ --accent: var(--gold); }
+  .card.investing{ --accent: var(--violet); }
+  .card.spending{ --accent: var(--rose); }
+  .card.play{ --accent: var(--sky); }
+  .card.hustle{ --accent: var(--neon); }
+
+  /* editable input for side hustle */
+  .hustle-input-row{
+    display:flex;
+    align-items:baseline;
+    gap:4px;
+  }
+  .hustle-input-row .prefix{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:28px;
+    color:#fff;
+  }
+  #hustleInput{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:28px;
+    color:var(--neon);
+    background:transparent;
+    border:none;
+    border-bottom:1px dashed rgba(60,255,122,0.4);
+    width:120px;
+    padding:0 0 2px 0;
+    outline:none;
+  }
+  #hustleInput:focus{ border-bottom-color: var(--neon); }
+  .edit-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    letter-spacing:0.1em;
+    color:var(--neon);
+    background:rgba(60,255,122,0.12);
+    border:1px solid rgba(60,255,122,0.3);
+    padding:2px 7px;
+    border-radius:20px;
+    text-transform:uppercase;
+  }
+
+  /* annual side-hustle flow section */
+  .flow-section{
+    margin-top:10px;
+  }
+  .flow-header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+  .flow-header .eyebrow{ margin-bottom:4px; }
+  .flow-header h2{
+    font-family:'Orbitron', sans-serif;
+    font-size:18px;
+    font-weight:700;
+    margin:0;
+    color:#f5f5f5;
+  }
+  .flow-card{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius:20px;
+    padding:20px 16px 18px;
+  }
+  .flow-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:18px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--glass-border);
+  }
+  .flow-total .amt{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:30px;
+    color:var(--neon);
+  }
+  .flow-total .lbl{
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .flow-total .avg{
+    text-align:right;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    color:var(--text-mid);
+  }
+  .flow-total .avg .avg-lbl{
+    font-size:10px;
+    color:var(--text-dim);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:2px;
+  }
+
+  .month-chart{
+    display:flex;
+    align-items:flex-end;
+    gap:6px;
+    height:130px;
+    padding:0 2px;
+    margin-bottom:6px;
+  }
+  .month-bar-col{
+    flex:1;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    align-items:center;
+    min-width:0;
+  }
+  .month-bar{
+    width:100%;
+    max-width:22px;
+    border-radius:5px 5px 2px 2px;
+    background: linear-gradient(180deg, var(--neon), rgba(60,255,122,0.25));
+    transition: height .3s ease;
+    min-height:3px;
+  }
+  .month-bar-col.current .month-bar{
+    background: linear-gradient(180deg, #fff, var(--neon));
+    box-shadow: 0 0 12px rgba(60,255,122,0.5);
+  }
+  .month-bar-col.empty .month-bar{
+    background: rgba(255,255,255,0.08);
+  }
+
+  .month-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:8px;
+    margin-top:16px;
+  }
+  @media (min-width: 400px){
+    .month-grid{ grid-template-columns: repeat(6, 1fr); }
+  }
+  .month-cell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+  }
+  .month-cell .m-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .month-cell.current .m-label{
+    color:var(--neon);
+  }
+  .month-cell .m-input-wrap{
+    display:flex;
+    align-items:center;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--glass-border);
+    border-radius:8px;
+    padding:3px 4px;
+    width:100%;
+  }
+  .month-cell.current .m-input-wrap{
+    border-color: rgba(60,255,122,0.45);
+  }
+  .month-cell .m-input-wrap span{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--text-dim);
+  }
+  .month-input{
+    width:100%;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:#fff;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-align:right;
+    padding:2px 0;
+    -moz-appearance: textfield;
+  }
+  .month-input::-webkit-outer-spin-button,
+  .month-input::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+
+  .flow-actions{
+    display:flex;
+    justify-content:center;
+    margin-top:16px;
+  }
+  .reset-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    background:transparent;
+    border:1px solid var(--glass-border);
+    border-radius:20px;
+    padding:6px 14px;
+    cursor:pointer;
+  }
+  .reset-btn:active{ color:var(--rose); border-color:var(--rose); }
+
+  footer{
+    text-align:center;
+    margin-top:30px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.15em;
+    color:rgba(255,255,255,0.25);
+    text-transform:uppercase;
+  }
+
+  @media (min-width: 520px){
+    .cards{ display:grid; grid-template-columns: 1fr 1fr; }
+    .cards .card:first-child{ grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Maximus · Monthly Cash Flow</div>
+    <h1>CASH FLOW VAULT</h1>
+    <div class="sub">Where every dollar moves, month to month</div>
+  </header>
+
+  <div class="net-strip">
+    <div>
+      <div class="label">Net / Month</div>
+    </div>
+    <div class="value" id="netValue">$0</div>
+  </div>
+
+  <div class="cards">
+
+    <div class="card income">
+      <div class="card-top">
+        <span class="card-label">Income</span>
+        <div class="card-icon">💰</div>
+      </div>
+      <div class="card-amount" id="incomeAmt">$3,448</div>
+      <div class="card-meta">Base monthly income</div>
+    </div>
+
+    <div class="card investing">
+      <div class="card-top">
+        <span class="card-label">Investing</span>
+        <div class="card-icon">📈</div>
+      </div>
+      <div class="card-amount">$2,000</div>
+      <div class="card-meta">DCA + retirement allocation</div>
+    </div>
+
+    <div class="card spending">
+      <div class="card-top">
+        <span class="card-label">Spending</span>
+        <div class="card-icon">🏠</div>
+      </div>
+      <div class="card-amount">$1,135</div>
+      <div class="card-meta">Fixed costs & essentials</div>
+    </div>
+
+    <div class="card play">
+      <div class="card-top">
+        <span class="card-label">Play</span>
+        <div class="card-icon">✨</div>
+      </div>
+      <div class="card-amount">$314</div>
+      <div class="card-meta">Discretionary / lifestyle</div>
+    </div>
+
+    <div class="card hustle">
+      <div class="card-top">
+        <span class="card-label">Side Hustle</span>
+        <div class="card-icon">⚡</div>
+      </div>
+      <div class="hustle-input-row">
+        <span class="prefix">$</span>
+        <input type="number" id="hustleInput" value="0" inputmode="decimal">
+      </div>
+      <div class="card-meta"><span class="edit-tag">editable</span> &nbsp;This month's entry, synced below</div>
+    </div>
+
+  </div>
+
+  <div class="flow-section">
+    <div class="flow-header">
+      <div class="eyebrow" id="flowYearLabel">2026</div>
+      <h2>Side Hustle · Annual Flow</h2>
+    </div>
+    <div class="flow-card">
+      <div class="flow-total">
+        <div>
+          <div class="amt" id="annualHustleTotal">$0</div>
+          <div class="lbl">Year Total</div>
+        </div>
+        <div class="avg">
+          <span class="avg-lbl">Avg / Mo</span>
+          <span id="avgHustle">$0</span>
+        </div>
+      </div>
+
+      <div class="month-chart" id="monthChart"></div>
+
+      <div class="month-grid" id="monthGrid"></div>
+
+      <div class="flow-actions">
+        <button class="reset-btn" id="resetBtn">Clear year</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Maximus Vault · Cash Flow Edition</footer>
+</div>
+
+<script>
+const FIXED = {
+  income: 3448,
+  investing: 2000,
+  spending: 1135,
+  play: 314
+};
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+
+const now = new Date();
+const currentYear = now.getFullYear();
+const currentMonthIdx = now.getMonth(); // 0 = Jan
+
+const STORAGE_KEY = `hustle-flow-${currentYear}`;
+
+function loadMonths(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length === 12) return parsed;
+    }
+  }catch(e){ /* ignore corrupt storage */ }
+  return new Array(12).fill(null);
+}
+
+let monthValues = loadMonths();
+
+function saveMonths(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(monthValues)); }catch(e){ /* storage unavailable */ }
+}
+
+const hustleInput = document.getElementById('hustleInput');
+const netValueEl = document.getElementById('netValue');
+const annualHustleTotalEl = document.getElementById('annualHustleTotal');
+const avgHustleEl = document.getElementById('avgHustle');
+const flowYearLabel = document.getElementById('flowYearLabel');
+const monthChart = document.getElementById('monthChart');
+const monthGrid = document.getElementById('monthGrid');
+const resetBtn = document.getElementById('resetBtn');
+
+flowYearLabel.textContent = currentYear + ' · Annualized';
+
+function buildMonthGrid(){
+  monthGrid.innerHTML = MONTHS.map((m, i) => `
+    <div class="month-cell ${i === currentMonthIdx ? 'current' : ''}">
+      <span class="m-label">${m}</span>
+      <div class="m-input-wrap">
+        <span>$</span>
+        <input type="number" class="month-input" data-idx="${i}" inputmode="decimal"
+               value="${monthValues[i] !== null ? monthValues[i] : ''}" placeholder="0">
+      </div>
+    </div>
+  `).join('');
+
+  monthGrid.querySelectorAll('.month-input').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = parseInt(e.target.dataset.idx, 10);
+      const val = e.target.value;
+      monthValues[idx] = val === '' ? null : (parseFloat(val) || 0);
+      saveMonths();
+      renderChart();
+      syncCardFromMonth();
+      render();
+    });
+  });
+}
+
+function renderChart(){
+  const maxVal = Math.max(...monthValues.map(v => v || 0), 1);
+  monthChart.innerHTML = monthValues.map((v, i) => {
+    const val = v || 0;
+    const heightPct = val > 0 ? Math.max((val / maxVal) * 100, 4) : 3;
+    const stateClass = i === currentMonthIdx ? 'current' : (v === null ? 'empty' : '');
+    return `<div class="month-bar-col ${stateClass}" title="${MONTHS[i]}: ${fmt(val)}">
+              <div class="month-bar" style="height:${heightPct}%"></div>
+            </div>`;
+  }).join('');
+}
+
+function annualTotals(){
+  const entered = monthValues.filter(v => v !== null && v > 0);
+  const total = monthValues.reduce((sum, v) => sum + (v || 0), 0);
+  const avg = entered.length ? total / entered.length : 0;
+  return { total, avg, count: entered.length };
+}
+
+function syncCardFromMonth(){
+  const current = monthValues[currentMonthIdx];
+  hustleInput.value = current !== null ? current : 0;
+}
+
+function render(){
+  const hustle = parseFloat(hustleInput.value) || 0;
+  const totalIn = FIXED.income + hustle;
+  const totalOut = FIXED.investing + FIXED.spending + FIXED.play;
+  const net = totalIn - totalOut;
+
+  netValueEl.textContent = (net >= 0 ? '+' : '−') + fmt(Math.abs(net));
+  netValueEl.className = 'value ' + (net >= 0 ? 'pos' : 'neg');
+
+  const { total, avg } = annualTotals();
+  annualHustleTotalEl.textContent = fmt(total);
+  avgHustleEl.textContent = fmt(avg);
+}
+
+// card input edits the current month directly, which feeds the grid + chart
+hustleInput.addEventListener('input', () => {
+  const val = parseFloat(hustleInput.value) || 0;
+  monthValues[currentMonthIdx] = val;
+  saveMonths();
+  buildMonthGrid();
+  renderChart();
+  render();
+});
+
+resetBtn.addEventListener('click', () => {
+  if(!confirm(`Clear all ${currentYear} side hustle entries?`)) return;
+  monthValues = new Array(12).fill(null);
+  saveMonths();
+  buildMonthGrid();
+  renderChart();
+  syncCardFromMonth();
+  render();
+});
+
+buildMonthGrid();
+renderChart();
+syncCardFromMonth();
+render();
+</script>
+</body>
+</html>
